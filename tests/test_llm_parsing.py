@@ -32,3 +32,9 @@ def test_findings_not_a_list_raises():
 def test_bad_severity_dropped():
     text = json.dumps({"findings": [{"file": "a", "severity": "apocalyptic"}]})
     assert parse_findings(text) == []
+
+def test_string_response_raises():
+    client = MagicMock()
+    client.chat.completions.create.return_value = "oops"
+    with pytest.raises(RuntimeError):
+        review(client, "diff")

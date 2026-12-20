@@ -16,7 +16,7 @@ def main():
     token = os.environ["GITHUB_TOKEN"]
 
     gh = GitHubClient(repo, token)
-    client = OpenAI(base_url="https://models.github.ai/inference", api_key=token)
+    client = OpenAI(base_url="https://models.inference.ai.azure.com", api_key=token)
 
     raw = gh.get_diff(pr)
     rule_findings = scan_diff(raw)  # runs on the raw diff, before redaction
@@ -25,7 +25,7 @@ def main():
         llm_findings = review(client, prepare_diff(raw))
         note = ""
     except Exception as exc:  # noqa: BLE001 - any LLM failure falls back to rules
-            print(f"LLM review failed: {type(exc).__name__}", file=sys.stderr)
+            print(f"LLM review failed: {type(exc).__name__}: {str(exc)[:300]}", file=sys.stderr)
             llm_findings = []
             note = "LLM review unavailable; showing rule-based findings only."
 

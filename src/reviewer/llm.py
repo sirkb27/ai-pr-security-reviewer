@@ -2,7 +2,7 @@ import json
 
 from .prompts import SYSTEM
 
-MODEL = "openai/gpt-4o-mini"
+MODEL = "gpt-4o-mini"
 ALLOWED = {"high", "medium", "low"}
 FIELDS = ("file", "severity", "category", "issue", "fix")
 
@@ -31,5 +31,8 @@ def review(client, diff):
             {"role": "user", "content": f"<diff>\n{diff}\n</diff>"},
         ],
     )
+    if isinstance(resp, str):
+        raise RuntimeError(f"Unexpected string response: {resp[:200]}")
     return parse_findings(resp.choices[0].message.content)
+    
 
