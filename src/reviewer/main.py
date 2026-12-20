@@ -1,7 +1,7 @@
 import os
 import sys
 
-from openai import OpenAI
+
 
 from .github_client import GitHubClient
 from .llm import review
@@ -16,13 +16,12 @@ def main():
     token = os.environ["GITHUB_TOKEN"]
 
     gh = GitHubClient(repo, token)
-    client = OpenAI(base_url="https://models.inference.ai.azure.com", api_key=token)
 
     raw = gh.get_diff(pr)
     rule_findings = scan_diff(raw)  # runs on the raw diff, before redaction
 
     try:
-        llm_findings = review(client, prepare_diff(raw))
+        llm_findings = review(token, prepare_diff(raw))
         note = ""
     except Exception as exc:  # noqa: BLE001 - any LLM failure falls back to rules
             print(f"LLM review failed: {type(exc).__name__}: {str(exc)[:300]}", file=sys.stderr)
