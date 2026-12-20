@@ -32,7 +32,7 @@ def review(client, diff):
         ],
     )
     if isinstance(resp, str):
-        raise RuntimeError(f"Unexpected string response: {resp[:200]}")
+        raise TypeError(f"Unexpected string response: {resp[:200]}")
     return parse_findings(resp.choices[0].message.content)
     
 

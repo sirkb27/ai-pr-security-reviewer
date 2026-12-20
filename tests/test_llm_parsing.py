@@ -36,5 +36,5 @@ def test_bad_severity_dropped():
 def test_string_response_raises():
     client = MagicMock()
     client.chat.completions.create.return_value = "oops"
-    with pytest.raises(RuntimeError):
+    with pytest.raises(TypeError):
         review(client, "diff")
