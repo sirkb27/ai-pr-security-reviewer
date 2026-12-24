@@ -24,4 +24,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.log
+change.diff
 >>>>>>> 19397c3 (Project skeleton)

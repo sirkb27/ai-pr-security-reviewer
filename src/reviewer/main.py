@@ -8,7 +8,7 @@ from .llm import review
 from .patterns import scan_diff
 from .redact import prepare_diff
 from .report import format_comment
-
+from .dedupe import merge
 
 def main():
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -21,14 +21,14 @@ def main():
     rule_findings = scan_diff(raw)  # runs on the raw diff, before redaction
 
     try:
-        llm_findings = review(token, prepare_diff(raw))
+        llm_findings = review(os.environ.get("LLM_API_KEY", ""), prepare_diff(raw))
         note = ""
     except Exception as exc:  # noqa: BLE001 - any LLM failure falls back to rules
             print(f"LLM review failed: {type(exc).__name__}: {str(exc)[:300]}", file=sys.stderr)
             llm_findings = []
             note = "LLM review unavailable; showing rule-based findings only."
 
-    findings = rule_findings + llm_findings
+    findings = merge(rule_findings, llm_findings)
     gh.post_comment(pr, format_comment(findings, note))
 
     if any(f["severity"] == "high" for f in findings) and os.environ.get("OVERRIDE") != "true":

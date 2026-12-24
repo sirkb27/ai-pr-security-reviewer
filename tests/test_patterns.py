@@ -11,6 +11,7 @@ DIFF = """diff --git a/bad.py b/bad.py
 def test_pickle_flagged():
     findings = scan_diff(DIFF)
     assert findings and findings[0]["file"] == "bad.py" and findings[0]["severity"] == "high"
+    assert findings[0]["source"] == "rule"
 
 
 def test_removed_lines_ignored():

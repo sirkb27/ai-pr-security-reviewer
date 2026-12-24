@@ -41,3 +41,12 @@ def test_findings_not_a_list_raises():
 def test_bad_severity_dropped():
     text = json.dumps({"findings": [{"file": "a", "severity": "apocalyptic"}]})
     assert parse_findings(text) == []
+
+def test_severity_case_normalized():
+    text = json.dumps({"findings": [{"file": "a", "severity": "High",
+                                     "category": "x", "issue": "y", "fix": "z"}]})
+    assert parse_findings(text)[0]["severity"] == "high"
+
+def test_fenced_json_parsed():
+    fenced = "```json\n" + GOOD + "\n```"
+    assert parse_findings(fenced)[0]["file"] == "a.py"

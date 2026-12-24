@@ -17,6 +17,17 @@ COMPILED = [(i, s, c, re.compile(p), m) for i, s, c, p, m in RULES]
 # Test code contains deliberately bad snippets, so don't flag it
 IGNORE_PREFIXES = ("tests/",)
 
+FIXES = {
+    "aws-key": "Remove and rotate the key; load credentials from the environment or a secret manager.",
+    "gh-token": "Revoke the token and load it from a secret store instead.",
+    "private-key": "Remove the key from the repo, rotate it, and store it in a secret manager.",
+    "pickle": "Use JSON or another data-only format; never unpickle untrusted data.",
+    "yaml-load": "Use yaml.safe_load instead.",
+    "eval-exec": "Avoid eval/exec; use ast.literal_eval or an explicit allowlist.",
+    "shell": "Use subprocess.run with an argument list and shell=False; validate input.",
+    "tls-off": "Remove verify=False and trust a proper CA bundle.",
+    "iam-wildcard": "Grant only the specific actions needed (least privilege).",
+}
 
 def scan_diff(diff):
     findings, current = [], None
@@ -33,6 +44,7 @@ def scan_diff(diff):
                         "severity": sev,
                         "category": cat,
                         "issue": msg,
-                        "fix": f"See rule `{rule_id}`.",
+                        "fix": FIXES[rule_id],
+                        "source": "rule",
                     })
     return findings

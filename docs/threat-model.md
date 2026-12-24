@@ -10,3 +10,4 @@
 | False positives | `security-override` label; findings labeled as automated | Reviewer fatigue |
 | False negatives | Documented as a supplement to CodeQL and human review | Diff-only context misses cross-file issues |
 | Cost or rate-limit exhaustion | Diff size cap, `max_tokens`, job timeout | Free-tier rate limits can skip the LLM pass |
+Comments or docstrings that claim code is safe, a demo, or intentional suppress model findings|	Hardened system prompt; independent rule layer that ignores comments |	Prompt hardening is not a guarantee; consider stripping comments from the model's input |
