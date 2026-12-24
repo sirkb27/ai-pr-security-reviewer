@@ -1,11 +1,12 @@
 import os
 import sys
 
+from .dedupe import merge
 from .llm import review
 from .patterns import scan_diff
 from .redact import prepare_diff
 from .report import format_comment
-from .dedupe import merge
+
 
 def main():
     if len(sys.argv) != 2:
