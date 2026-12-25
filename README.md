@@ -11,7 +11,6 @@ maintainer overrides it.
 <!-- Replace with your GIF -->
 ![Demo](docs/images/demo.gif)
 
-**Live example:** [the demo PR](LINK-TO-YOUR-DEMO-PR) (intentionally vulnerable code, left open on purpose).
 
 ![PR comment](docs/images/pr-comment.png)
 
@@ -37,7 +36,6 @@ maintainer overrides it.
 6. One summary comment is posted. If any finding is high severity and the PR
    has no `security-override` label, the check fails.
 
-![Failed check](docs/images/checks-failed.png)
 
 If the model is unavailable, the rule findings are still posted with a note.
 
