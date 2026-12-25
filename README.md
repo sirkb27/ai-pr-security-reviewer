@@ -12,8 +12,6 @@ maintainer overrides it.
 ![Demo](docs/images/demo.gif)
 
 
-![PR comment](docs/images/pr-comment.png)
-
 ## What it catches
 
 - Hardcoded secrets (AWS keys, GitHub tokens, private keys)
