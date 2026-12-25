@@ -9,7 +9,7 @@ merged into one comment, and the check fails on high-severity issues unless a
 maintainer overrides it.
 
 <!-- Replace with your GIF -->
-![Demo](docs/images/demo.gif)
+![Demo](docs/images/demos.gif)
 
 
 ## What it catches
