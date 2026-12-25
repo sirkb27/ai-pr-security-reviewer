@@ -1,0 +1,197 @@
+diff --git a/requirements.txt b/requirements.txt
+index 8485a3c..706d0b4 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,2 +1,2 @@
+-openai
++
+ requests
+diff --git a/samples/vulnerable/demo_pr.py b/samples/vulnerable/demo_pr.py
+new file mode 100644
+index 0000000..8886b0d
+--- /dev/null
++++ b/samples/vulnerable/demo_pr.py
+@@ -0,0 +1,21 @@
++# INTENTIONALLY VULNERABLE: demo input for the reviewer. Never import or run this.
++import os
++import pickle
++
++import requests
++
++
++def load(blob):
++    return pickle.loads(blob)
++
++
++def ping(host):
++    os.system("ping " + host)
++
++
++def calc(expr):
++    return eval(expr)
++
++
++def fetch(url):
++    return requests.get(url, verify=False)
+diff --git a/src/reviewer/llm.py b/src/reviewer/llm.py
+index bb5bebf..78ee1d9 100644
+--- a/src/reviewer/llm.py
++++ b/src/reviewer/llm.py
+@@ -1,7 +1,10 @@
+ import json
+ 
++import requests
++
+ from .prompts import SYSTEM
+ 
++URL = "https://models.github.ai/inference/chat/completions"
+ MODEL = "openai/gpt-4o-mini"
+ ALLOWED = {"high", "medium", "low"}
+ FIELDS = ("file", "severity", "category", "issue", "fix")
+@@ -10,9 +13,7 @@ FIELDS = ("file", "severity", "category", "issue", "fix")
+ def parse_findings(text):
+     data = json.loads(text)
+     if not isinstance(data, dict) or not isinstance(data.get("findings"), list):
+-            raise TypeError("findings must be a list")
+-   # if not isinstance(data, dict) or not isinstance(data.get("findings"), list):
+-      #  raise ValueError("findings must be a list")
++        raise TypeError("findings must be a list")
+     return [
+         {k: str(f.get(k, ""))[:500] for k in FIELDS}
+         for f in data["findings"]
+@@ -20,16 +21,30 @@ def parse_findings(text):
+     ]
+ 
+ 
+-def review(client, diff):
+-    resp = client.chat.completions.create(
+-        model=MODEL,
+-        max_tokens=1200,
+-        temperature=0,
+-        response_format={"type": "json_object"},
+-        messages=[
+-            {"role": "system", "content": SYSTEM},
+-            {"role": "user", "content": f"<diff>\n{diff}\n</diff>"},
+-        ],
++def review(token, diff):
++    resp = requests.post(
++        URL,
++        headers={
++            "Authorization": f"Bearer {token}",
++            "Content-Type": "application/json",
++            "Accept": "application/vnd.github+json",
++            "X-GitHub-Api-Version": "2022-11-28",
++        },
++        json={
++            "model": MODEL,
++            "max_tokens": 1200,
++            "temperature": 0,
++            "response_format": {"type": "json_object"},
++            "messages": [
++                {"role": "system", "content": SYSTEM},
++                {"role": "user", "content": f"<diff>\n{diff}\n</diff>"},
++            ],
++        },
++        timeout=60,
+     )
+-    return parse_findings(resp.choices[0].message.content)
+-
++    resp.raise_for_status()
++    try:
++        content = resp.json()["choices"][0]["message"]["content"]
++    except (ValueError, KeyError, IndexError, TypeError) as exc:
++        raise ValueError(f"Unexpected response body: {resp.text[:200]}") from exc
++    return parse_findings(content)
+\ No newline at end of file
+diff --git a/src/reviewer/main.py b/src/reviewer/main.py
+index 2e92631..7510fbc 100644
+--- a/src/reviewer/main.py
++++ b/src/reviewer/main.py
+@@ -1,7 +1,7 @@
+ import os
+ import sys
+ 
+-from openai import OpenAI
++
+ 
+ from .github_client import GitHubClient
+ from .llm import review
+@@ -16,16 +16,15 @@ def main():
+     token = os.environ["GITHUB_TOKEN"]
+ 
+     gh = GitHubClient(repo, token)
+-    client = OpenAI(base_url="https://models.github.ai/inference", api_key=token)
+ 
+     raw = gh.get_diff(pr)
+     rule_findings = scan_diff(raw)  # runs on the raw diff, before redaction
+ 
+     try:
+-        llm_findings = review(client, prepare_diff(raw))
++        llm_findings = review(token, prepare_diff(raw))
+         note = ""
+     except Exception as exc:  # noqa: BLE001 - any LLM failure falls back to rules
+-            print(f"LLM review failed: {type(exc).__name__}", file=sys.stderr)
++            print(f"LLM review failed: {type(exc).__name__}: {str(exc)[:300]}", file=sys.stderr)
+             llm_findings = []
+             note = "LLM review unavailable; showing rule-based findings only."
+ 
+diff --git a/tests/test_llm_parsing.py b/tests/test_llm_parsing.py
+index 66cba25..7fa135c 100644
+--- a/tests/test_llm_parsing.py
++++ b/tests/test_llm_parsing.py
+@@ -1,34 +1,43 @@
+ import json
+-from unittest.mock import MagicMock
++from unittest.mock import MagicMock, patch
+ 
+ import pytest
+ 
+ from reviewer.llm import parse_findings, review
+ 
+-
+-def fake_client(content):
+-    client = MagicMock()
+-    message = MagicMock(content=content)
+-    client.chat.completions.create.return_value.choices = [MagicMock(message=message)]
+-    return client
+-
+-
+ GOOD = json.dumps({"findings": [{
+     "file": "a.py", "severity": "high", "category": "x", "issue": "y", "fix": "z"}]})
+ 
+ 
++def fake_response(content):
++    resp = MagicMock()
++    resp.json.return_value = {"choices": [{"message": {"content": content}}]}
++    return resp
++
++
+ def test_valid_response():
+-    assert review(fake_client(GOOD), "diff")[0]["file"] == "a.py"
++    with patch("reviewer.llm.requests.post", return_value=fake_response(GOOD)):
++        assert review("tok", "diff")[0]["file"] == "a.py"
+ 
+ 
+-def test_malformed_response_raises():
++def test_non_json_body_raises():
++    resp = MagicMock()
++    resp.json.side_effect = ValueError("not json")
++    resp.text = "<html>oops</html>"
++    with patch("reviewer.llm.requests.post", return_value=resp), pytest.raises(ValueError):
++        review("tok", "diff")
++
++
++def test_malformed_findings_raise():
+     with pytest.raises(ValueError):
+         parse_findings("not json")
+ 
++
+ def test_findings_not_a_list_raises():
+     with pytest.raises(TypeError):
+         parse_findings('{"findings": "oops"}')
+ 
++
+ def test_bad_severity_dropped():
+     text = json.dumps({"findings": [{"file": "a", "severity": "apocalyptic"}]})
+     assert parse_findings(text) == []
+\ No newline at end of file
