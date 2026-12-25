@@ -14,7 +14,7 @@ def main():
     with open(sys.argv[1], encoding="utf-8", errors="replace") as fh:
         raw = fh.read()
 
-        rule_findings = scan_diff(raw)
+    rule_findings = scan_diff(raw)
     model_findings = []
     note = ""
     try:

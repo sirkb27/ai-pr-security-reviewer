@@ -26,8 +26,9 @@ def merge(rule_findings, model_findings):
     model_keys = {(f["file"], canon(f["category"])) for f in model_findings}
 
     merged = [f for f in rule_findings if (f["file"], canon(f["category"])) not in model_keys]
-    for f in model_findings:
-        if (f["file"], canon(f["category"])) in rule_keys:
-            f = {**f, "source": "rule + model"}
-        merged.append(f)
+    for finding in model_findings:
+        item = finding
+        if (finding["file"], canon(finding["category"])) in rule_keys:
+            item = {**finding, "source": "rule + model"}
+        merged.append(item)
     return merged
