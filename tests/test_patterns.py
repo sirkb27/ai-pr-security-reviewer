@@ -10,7 +10,8 @@ DIFF = """diff --git a/bad.py b/bad.py
 
 def test_pickle_flagged():
     findings = scan_diff(DIFF)
-    assert findings and findings[0]["file"] == "bad.py" and findings[0]["severity"] == "high"
+    assert findings and findings[0]["file"] == "bad.py"
+    assert findings[0]["severity"] == "high" and findings[0]["source"] == "rule"
 
 
 def test_removed_lines_ignored():
@@ -25,3 +26,12 @@ def test_secret_not_echoed():
 
 def test_tests_directory_ignored():
     assert scan_diff("+++ b/tests/x.py\n+eval(x)\n") == []
+
+
+def test_markdown_skips_code_rules():
+    assert scan_diff("+++ b/README.md\n+use shell=True here\n") == []
+
+
+def test_secret_flagged_in_markdown():
+    key = "AKIA" + "IOSFODNN7EXAMPLE"
+    assert scan_diff(f"+++ b/README.md\n+{key}\n")

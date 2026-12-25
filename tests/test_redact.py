@@ -15,6 +15,9 @@ def test_truncation():
 
 
 def test_lockfile_dropped():
-    diff = "diff --git a/package-lock.json b/package-lock.json\n+noise\ndiff --git a/a.py b/a.py\n+keep"
+    diff = (
+        "diff --git a/package-lock.json b/package-lock.json\n+noise\n"
+        "diff --git a/a.py b/a.py\n+keep"
+    )
     out = drop_noise(diff)
     assert "noise" not in out and "keep" in out

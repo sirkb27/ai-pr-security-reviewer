@@ -1,20 +1,25 @@
 name: AI security review
 on:
   pull_request:
-    types: [opened, synchronize]
+    types: [opened, synchronize, labeled]
 
 permissions:
   contents: read
   pull-requests: write
-  models: read
 
 jobs:
   review:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Skip forks (no write token, and their code shouldn't run here).
+    # Re-run on labeling only for the override label.
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'labeled' || github.event.label.name == 'security-override')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -24,3 +29,7 @@ jobs:
           PYTHONPATH: src
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          OVERRIDE: ${{ contains(github.event.pull_request.labels.*.name, 'security-override') }}
+          LLM_URL: ${{ vars.LLM_URL }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
